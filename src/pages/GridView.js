@@ -14,6 +14,7 @@ export default function GridView() {
     const appendTemplates = useTemplatesStore((state) => state.appendTemplates)
     const [serverError, setServerError] = useState('')
     const [nothingFound, setNothingFound] = useState(false)
+    const [loading, setLoading] = useState(false)
     const [loadMoreRef, inView] = useInView()
     const updateSearchParams = useTemplatesStore(
         (state) => state.updateSearchParams,
@@ -77,8 +78,15 @@ export default function GridView() {
             })
             appendTemplates(response.records)
             setNothingFound(response.records.length <= 0)
+            setLoading(false)
         }
     }, [searchParamsRaw, appendTemplates, isMounted])
+
+    useEffect(() => {
+        if (templates.length === 0) {
+            setLoading(true)
+        }
+    }, [templates.length, searchParamsRaw])
 
     // This is the main driver for loading templates
     // This loads the initial batch of templates. But if we don't yet have taxonomies.
@@ -97,14 +105,13 @@ export default function GridView() {
             })
             return
         }
-        // setImagesLoaded([])
         fetchTemplates()
     }, [fetchTemplates, searchParams])
 
     // Fetches when the load more is in view
     useEffect(() => {
-        inView && fetchTemplates()
-    }, [inView, fetchTemplates])
+        nextPage.current && inView && fetchTemplates()
+    }, [inView, fetchTemplates, templates])
 
     if (serverError.length) {
         return (
@@ -153,14 +160,6 @@ export default function GridView() {
         )
     }
 
-    if (!templates.length) {
-        return (
-            <div className="flex h-full items-center justify-center w-full -mt-2 sm:mt-0">
-                <Spinner />
-            </div>
-        )
-    }
-
     const breakpointColumnsObj = {
         default: 2,
         1320: 2,
@@ -170,9 +169,14 @@ export default function GridView() {
     }
     return (
         <>
+            {loading && (
+                <div className="flex h-full items-center justify-center w-full -mt-2 sm:mt-0">
+                    <Spinner />
+                </div>
+            )}
             <Masonry
                 breakpointCols={breakpointColumnsObj}
-                className="flex -ml-6 md:-ml-8 w-auto pb-40 pt-0.5 px-0.5"
+                className="flex -ml-6 md:-ml-8 w-auto pb-40 pt-0.5 px-0.5 relative z-10"
                 columnClassName="pl-6 md:pl-8 bg-clip-padding min-h-screen">
                 {templates.map((template) => {
                     return (
@@ -183,15 +187,22 @@ export default function GridView() {
                     )
                 })}
             </Masonry>
-            {useTemplatesStore.getState().nextPage && (
+
+            {nextPage.current && (
                 <>
-                    <div className="transform -translate-y-20">
+                    <div className="my-20">
                         <Spinner />
                     </div>
+                    {/* This is a large div that, when in view, will trigger more patterns to load */}
                     <div
-                        className="-translate-y-full flex flex-col h-80 items-end justify-end my-2 relative transform z-0 text"
+                        className="-translate-y-full flex flex-col items-end justify-end relative transform"
                         ref={loadMoreRef}
-                        style={{ zIndex: -1 }}></div>
+                        style={{
+                            zIndex: -1,
+                            marginBottom: '-200vh',
+                            height: '200vh',
+                        }}
+                    />
                 </>
             )}
         </>

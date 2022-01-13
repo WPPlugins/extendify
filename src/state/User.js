@@ -40,7 +40,7 @@ export const useUserStore = create(
                 siteType: [],
             },
             incrementImports: () => set({ imports: get().imports + 1 }),
-            canImport: () =>
+            hasAvailableImports: () =>
                 get().apiKey
                     ? true
                     : Number(get().imports) < Number(get().allowedImports),

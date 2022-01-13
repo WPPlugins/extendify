@@ -84,3 +84,12 @@ body {
     /* no suggestion */
     @apply ext-mx-auto !important;
 }
+
+/* Negate blockGap being inappropriately assigned in the editor */
+.is-root-container > [data-align="full"] > .ext-my-0,
+.is-root-container > [data-align="full"] > .ext-mt-0,
+.is-root-container > [data-align="wide"] > .ext-my-0,
+.is-root-container > [data-align="wide"] > .ext-mt-0 {
+    /* no suggestion */
+    margin-top: calc(-1 * var(--wp--style--block-gap)) !important;
+}

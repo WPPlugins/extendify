@@ -10,8 +10,16 @@ import Sidebar from '../Sidebar'
 import HasSidebar from './HasSidebar'
 import { Toolbar } from './Toolbar'
 import GridView from '../GridView'
+import { useRef, useEffect } from '@wordpress/element'
+import { useTemplatesStore } from '../../state/Templates'
 
 export default function Layout({ setOpen }) {
+    const gridContainer = useRef()
+    const searchParams = useTemplatesStore((state) => state.searchParams)
+    useEffect(() => {
+        gridContainer.current.scrollTop = 0
+    }, [searchParams])
+
     return (
         <div className="h-full flex flex-col items-center relative max-w-screen-4xl mx-auto">
             <div className="w-full flex-grow overflow-hidden">
@@ -33,7 +41,9 @@ export default function Layout({ setOpen }) {
                                 className="hidden sm:block w-full h-20 flex-shrink-0 px-6 md:px-8"
                                 hideLibrary={() => setOpen(false)}
                             />
-                            <div className="flex-grow z-20 overflow-y-auto px-6 md:px-8">
+                            <div
+                                ref={gridContainer}
+                                className="flex-grow z-20 overflow-y-auto px-6 md:px-8">
                                 <GridView />
                             </div>
                         </div>

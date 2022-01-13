@@ -158,6 +158,9 @@ class Admin
      */
     private function isAdmin()
     {
+        if (\is_multisite()) {
+            return \is_super_admin();
+        }
         return in_array('administrator', \wp_get_current_user()->roles, true);
     }
 

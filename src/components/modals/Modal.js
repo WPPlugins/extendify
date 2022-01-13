@@ -18,7 +18,7 @@ const CloseButton = forwardRef((props, focusRef) => {
 })
 
 export const Modal = forwardRef(
-    ({ isOpen, heading, onRequestClose, children }, initialFocus) => {
+    ({ isOpen, heading, onClose, children }, initialFocus) => {
         const focusBackup = useRef(null)
 
         return (
@@ -29,7 +29,7 @@ export const Modal = forwardRef(
                 className="extendify">
                 <Dialog
                     initialFocus={initialFocus ?? focusBackup}
-                    onClose={onRequestClose}>
+                    onClose={onClose}>
                     <div className="fixed z-high inset-0 flex">
                         <Transition.Child
                             as={Fragment}
@@ -50,15 +50,13 @@ export const Modal = forwardRef(
                                             <span className="text-base text-extendify-black whitespace-nowrap">
                                                 {heading}
                                             </span>
-                                            <CloseButton
-                                                onClick={onRequestClose}
-                                            />
+                                            <CloseButton onClick={onClose} />
                                         </div>
                                     ) : (
                                         <div className="absolute block px-4 py-4 top-0 right-0 ">
                                             <CloseButton
                                                 ref={focusBackup}
-                                                onClick={onRequestClose}
+                                                onClick={onClose}
                                             />
                                         </div>
                                     )}

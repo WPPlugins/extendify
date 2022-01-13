@@ -1,148 +1,35 @@
-import { useEffect, useState, useRef, memo } from '@wordpress/element'
+import classNames from 'classnames'
+import { useEffect, useState, useRef } from '@wordpress/element'
 import { __, sprintf } from '@wordpress/i18n'
 import { BlockPreview } from '@wordpress/block-editor'
 import { rawHandler } from '@wordpress/blocks'
-import { Icon } from '@wordpress/icons'
-import { Button } from '@wordpress/components'
-import { useInView } from 'react-intersection-observer'
-import {
-    growthArrow,
-    patterns,
-    layouts,
-    support,
-    star,
-    brandLogo,
-} from '../components/icons/'
 import { AuthorizationCheck, Middleware } from '../middleware'
 import { injectTemplateBlocks } from '../util/templateInjection'
 import { useUserStore } from '../state/User'
 import { useGlobalStore } from '../state/GlobalState'
 import { Templates as TemplatesApi } from '../api/Templates'
-import Primary from './buttons/Primary'
-import SplitModal from './modals/SplitModal'
-import SettingsModal from './modals/SettingsModal'
 import { useIsDevMode } from '../hooks/helpers'
 import { DevButtonOverlay } from './DevHelpers'
+import { NoImportModal } from './modals/NoImportModal'
+import { ProModal } from './modals/ProModal'
 
-const LiveBlocksMemoized = memo(
-    ({ blocks }) => {
-        return (
-            <div className="with-light-shadow relative">
-                <BlockPreview
-                    blocks={blocks}
-                    live={false}
-                    viewportWidth={1400}
-                />
-            </div>
-        )
-    },
-    (oldBlocks, newBlocks) => oldBlocks.clientId == newBlocks.clientId,
-)
 const canImportMiddleware = Middleware([
     'NeedsRegistrationModal',
     'hasRequiredPlugins',
     'hasPluginsActivated',
 ])
 
-// TODO: extract this modal
-const NoImportModal = (
-    <SplitModal
-        isOpen={true}
-        onRequestClose={() => useGlobalStore.setState({ currentModal: null })}
-        left={
-            <>
-                <div className="flex space-x-2 items-center justify-center mb-10 text-extendify-black">
-                    {brandLogo}
-                </div>
-
-                <h3 className="text-xl md:leading-3">
-                    {__("You're out of imports", 'extendify')}
-                </h3>
-                <p className="text-sm text-black">
-                    {__(
-                        'Sign up today and get unlimited access to our entire collection of patterns and page layouts.',
-                        'extendify',
-                    )}
-                </p>
-                <div>
-                    <Primary
-                        tagName="a"
-                        target="_blank"
-                        className="m-auto mt-10 py-3"
-                        href={`https://extendify.com/pricing/?utm_source=${window.extendifyData.sdk_partner}&utm_medium=library&utm_campaign=no-imports-modal&utm_content=get-unlimited-imports`}
-                        rel="noreferrer">
-                        {__('Get Unlimited Imports', 'extendify')}
-                        <Icon
-                            icon={growthArrow}
-                            size={24}
-                            className="-ml-1 mr-1"
-                        />
-                    </Primary>
-                    <p className="text-sm text-extendify-gray mb-0">
-                        {__('Have an account?', 'extendify')}
-                        <Button
-                            onClick={() => {
-                                useGlobalStore.setState({
-                                    currentModal: (
-                                        <SettingsModal
-                                            isOpen={true}
-                                            onClose={() =>
-                                                useGlobalStore.setState({
-                                                    currentModal: null,
-                                                })
-                                            }
-                                        />
-                                    ),
-                                })
-                            }}
-                            className="underline hover:no-underline text-sm text-extendify-gray pl-2">
-                            {__('Sign in', 'extendify')}
-                        </Button>
-                    </p>
-                </div>
-            </>
-        }
-        right={
-            <div className="space-y-2">
-                <div className="flex items-center space-x-2">
-                    <Icon icon={patterns} size={24} className="-ml-1 mr-1" />
-                    <span className="text-sm leading-none">
-                        {__("Access to 100's of Patterns", 'extendify')}
-                    </span>
-                </div>
-                <div className="flex items-center space-x-2">
-                    <Icon icon={layouts} size={24} className="-ml-1 mr-1" />
-                    <span className="text-sm leading-none">
-                        {__('Beautiful full page layouts', 'extendify')}
-                    </span>
-                </div>
-                <div className="flex items-center space-x-2">
-                    <Icon icon={support} size={24} className="-ml-1 mr-1" />
-                    <span className="text-sm leading-none">
-                        {__('Fast and friendly support', 'extendify')}
-                    </span>
-                </div>
-                <div className="flex items-center space-x-2">
-                    <Icon icon={star} size={24} className="-ml-1 mr-1" />
-                    <span className="text-sm leading-none">
-                        {__('14-Day guarantee', 'extendify')}
-                    </span>
-                </div>
-            </div>
-        }
-    />
-)
-
 export function ImportTemplateBlock({ template }) {
     const importButtonRef = useRef(null)
     const once = useRef(false)
-    const canImport = useUserStore((state) => state.canImport)
+    const hasAvailableImports = useUserStore(
+        (state) => state.hasAvailableImports,
+    )
+    const loggedIn = useUserStore((state) => state.apiKey.length)
     const setOpen = useGlobalStore((state) => state.setOpen)
     const setCurrentModal = useGlobalStore((state) => state.setCurrentModal)
     const blocks = rawHandler({ HTML: template.fields.code })
-    const [hasBeenSeen, setHasBeenSeen] = useState(false)
     const [loaded, setLoaded] = useState(false)
-    const [onlyLoadInView, inView] = useInView()
     const devMode = useIsDevMode()
 
     const focusTrapInnerBlocks = () => {
@@ -178,11 +65,18 @@ export function ImportTemplateBlock({ template }) {
     }
 
     const importTemplate = () => {
-        if (!canImport()) {
-            setCurrentModal(NoImportModal)
+        // Make a note that they attempted to import
+        TemplatesApi.maybeImport(template)
+
+        if (template?.fields?.pro && !loggedIn) {
+            setCurrentModal(<ProModal />)
             return
         }
-        TemplatesApi.maybeImport(template)
+        if (!hasAvailableImports()) {
+            setCurrentModal(<NoImportModal />)
+            return
+        }
+
         importTemplates()
     }
 
@@ -216,12 +110,6 @@ export function ImportTemplateBlock({ template }) {
             )
     }, [])
 
-    useEffect(() => {
-        if (!hasBeenSeen && inView) {
-            setHasBeenSeen(true)
-        }
-    }, [inView, hasBeenSeen, template])
-
     return (
         <div className="relative group">
             <div
@@ -237,12 +125,24 @@ export function ImportTemplateBlock({ template }) {
                 onClick={importTemplate}
                 onKeyDown={handleKeyDown}>
                 <div
-                    ref={onlyLoadInView}
-                    className="invisible absolute inset-0 pointer-events-none"></div>
-                {hasBeenSeen && <LiveBlocksMemoized blocks={blocks} />}
+                    className={classNames('with-light-shadow relative', {
+                        [`is-template--${template.fields.status}`]:
+                            template?.fields?.status && devMode,
+                    })}>
+                    <BlockPreview
+                        blocks={blocks}
+                        live={false}
+                        viewportWidth={1400}
+                    />
+                </div>
             </div>
             {/* Show dev info after the preview is loaded to trigger observer */}
             {devMode && loaded && <DevButtonOverlay template={template} />}
+            {template?.fields?.pro && (
+                <div className="bg-white border font-semibold border-black absolute z-20 top-3 right-3 py-1 px-2 rounded-md shadow-md no-underline text-black pointer-events-none">
+                    {__('Pro', 'extendify')}
+                </div>
+            )}
         </div>
     )
 }

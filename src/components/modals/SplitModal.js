@@ -3,7 +3,12 @@ import { __ } from '@wordpress/i18n'
 import { Dialog, Transition } from '@headlessui/react'
 import { Fragment } from '@wordpress/element'
 
-export default function SplitModal({ onRequestClose, isOpen, left, right }) {
+export default function SplitModal({
+    onClose,
+    isOpen,
+    invertedButtonColor,
+    children,
+}) {
     return (
         <Transition.Root appear show={true} as={Fragment}>
             <Dialog
@@ -11,7 +16,7 @@ export default function SplitModal({ onRequestClose, isOpen, left, right }) {
                 static
                 open={isOpen}
                 className="extendify"
-                onClose={onRequestClose}>
+                onClose={onClose}>
                 <div className="fixed z-high inset-0 flex">
                     <Transition.Child
                         as={Fragment}
@@ -28,18 +33,23 @@ export default function SplitModal({ onRequestClose, isOpen, left, right }) {
                         <div className="m-auto">
                             <div className="shadow-modal relative m-8 md:m-0 max-w-md rounded-sm md:flex bg-gray-100 items-center justify-center md:max-w-2xl">
                                 <button
-                                    onClick={onRequestClose}
-                                    className="absolute bg-transparent block p-4 top-0 right-0 rounded-md cursor-pointer text-gray-700 opacity-30 hover:opacity-100">
+                                    onClick={onClose}
+                                    className="absolute bg-transparent block p-4 top-0 right-0 rounded-md cursor-pointer text-gray-700 opacity-30 hover:opacity-100"
+                                    style={
+                                        invertedButtonColor && {
+                                            filter: 'invert(1)',
+                                        }
+                                    }>
                                     <span className="sr-only">
                                         {__('Close', 'extendify')}
                                     </span>
                                     <Icon icon={close} />
                                 </button>
-                                <div className="rounded-md md:rounded-l-md md:rounded-tr-none bg-white p-12 text-center md:w-7/12 items-center">
-                                    {left}
+                                <div className="rounded-md md:rounded-l-md md:rounded-tr-none md:w-7/12">
+                                    {children[0]}
                                 </div>
-                                <div className="justify-center md:justify-none md:w-6/12 p-10 text-black hidden md:block ">
-                                    {right}
+                                <div className="md:justify-none md:w-6/12 hidden md:block ">
+                                    {children[1]}
                                 </div>
                             </div>
                         </div>

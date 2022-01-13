@@ -11,7 +11,7 @@ export default function SettingsModal({ isOpen, onClose }) {
             heading={__('Settings', 'extendify')}
             isOpen={isOpen}
             ref={initialFocus}
-            onRequestClose={onClose}>
+            onClose={onClose}>
             <div className="flex p-6 justify-center">
                 <LoginInterface
                     initialFocus={initialFocus}

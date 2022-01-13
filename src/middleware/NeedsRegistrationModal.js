@@ -37,7 +37,7 @@ export default function NeedsRegistrationModal({ finished, resetMiddleware }) {
     return (
         <Modal
             isOpen={true}
-            onRequestClose={() => {
+            onClose={() => {
                 setCurrentModal(null)
                 resetMiddleware()
             }}

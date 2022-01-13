@@ -130,3 +130,13 @@
         opacity: 0.5;
     }
 }
+
+.is-template--inactive::before,
+.is-template--in-review::before {
+    content: "";
+    @apply absolute w-full h-full top-0 left-0 bottom-0 right-0 z-40 border-solid border-8 border-extendify-secondary;
+}
+
+.is-template--inactive::before {
+    border-color: #fdeab6;
+}
