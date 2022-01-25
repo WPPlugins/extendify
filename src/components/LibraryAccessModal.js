@@ -74,7 +74,7 @@ const LibraryAccessModal = () => {
     return (
         <Modal
             title={__('Extendify Settings', 'extendify')}
-            onClose={closeModal}>
+            onRequestClose={closeModal}>
             <ToggleControl
                 label={
                     isAdmin

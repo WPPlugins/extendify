@@ -1,5 +1,11 @@
 import Masonry from 'react-masonry-css'
-import { useEffect, useState, useCallback, useRef } from '@wordpress/element'
+import {
+    useEffect,
+    useState,
+    useCallback,
+    useRef,
+    memo,
+} from '@wordpress/element'
 import { Spinner, Button } from '@wordpress/components'
 import { __, sprintf } from '@wordpress/i18n'
 import { useTemplatesStore } from '../state/Templates'
@@ -8,7 +14,7 @@ import { useInView } from 'react-intersection-observer'
 import { useIsMounted } from '../hooks/helpers'
 import { ImportTemplateBlock } from '../components/ImportTemplateBlock'
 
-export default function GridView() {
+export const GridView = memo(() => {
     const isMounted = useIsMounted()
     const templates = useTemplatesStore((state) => state.templates)
     const appendTemplates = useTemplatesStore((state) => state.appendTemplates)
@@ -16,10 +22,8 @@ export default function GridView() {
     const [nothingFound, setNothingFound] = useState(false)
     const [loading, setLoading] = useState(false)
     const [loadMoreRef, inView] = useInView()
-    const updateSearchParams = useTemplatesStore(
-        (state) => state.updateSearchParams,
-    )
     const searchParamsRaw = useTemplatesStore((state) => state.searchParams)
+    const resetTemplates = useTemplatesStore((state) => state.resetTemplates)
 
     // Store the next page in case we have pagination
     const nextPage = useRef(useTemplatesStore.getState().nextPage)
@@ -28,63 +32,62 @@ export default function GridView() {
         searchParams.current.type === 'pattern' ? 'patternType' : 'layoutType'
     const currentTax = searchParams.current.taxonomies[taxonomyType]
 
-    // Connect to the store on mount, disconnect on unmount, catch state-changes in a reference
-    useEffect(
-        () =>
-            useTemplatesStore.subscribe(
-                (n) => (nextPage.current = n),
-                (state) => state.nextPage,
-            ),
-        [],
-    )
-    useEffect(
-        () =>
-            useTemplatesStore.subscribe(
-                (s) => (searchParams.current = s),
-                (state) => state.searchParams,
-            ),
-        [],
-    )
+    // Subscribing to the store will keep these values updates synchronously
+    useEffect(() => {
+        return useTemplatesStore.subscribe(
+            (n) => (nextPage.current = n),
+            (state) => state.nextPage,
+        )
+    }, [])
+    useEffect(() => {
+        return useTemplatesStore.subscribe(
+            (s) => (searchParams.current = s),
+            (state) => state.searchParams,
+        )
+    }, [])
 
     // Fetch the templates then add them to the current state
-    // TODO: This works, but it's not really doing what it's intended to do
-    // as it has a side effect in there, and isn't pure.
-    // It could be extracted to a hook
-    const fetchTemplates = useCallback(async () => {
+    const fetchTemplates = useCallback(() => {
         setServerError('')
         setNothingFound(false)
-        const response = await TemplatesApi.get(searchParams.current, {
-            offset: nextPage.current,
-        }).catch((error) => {
-            console.error(error)
-            setServerError(
-                error && error.message
-                    ? error.message
-                    : __(
-                          'Unknown error occured. Check browser console or contact support.',
-                          'extendify',
-                      ),
-            )
-        })
-        if (!isMounted.current) {
-            return
-        }
-        if (response?.error?.length) {
-            setServerError(response?.error)
-        }
-        if (response?.records && searchParamsRaw === searchParams.current) {
-            useTemplatesStore.setState({
-                nextPage: response.offset,
+        const defaultError = __(
+            'Unknown error occured. Check browser console or contact support.',
+            'extendify',
+        )
+        const args = { offset: nextPage.current }
+        TemplatesApi.get(searchParams.current, args)
+            .then((response) => {
+                if (!isMounted.current) return
+                if (response?.error?.length) {
+                    setServerError(response?.error)
+                    return
+                }
+                if (response?.records?.length <= 0) {
+                    setNothingFound(true)
+                    return
+                }
+                if (
+                    searchParamsRaw === searchParams.current &&
+                    response?.records.length
+                ) {
+                    useTemplatesStore.setState({
+                        nextPage: response?.offset ?? '',
+                    })
+                    appendTemplates(response.records)
+                    setLoading(false)
+                }
             })
-            appendTemplates(response.records)
-            setNothingFound(response.records.length <= 0)
-            setLoading(false)
-        }
-    }, [searchParamsRaw, appendTemplates, isMounted])
+            .catch((error) => {
+                if (!isMounted.current) return
+                console.error(error)
+                setServerError(defaultError)
+            })
+    }, [appendTemplates, isMounted, searchParamsRaw])
 
     useEffect(() => {
         if (templates.length === 0) {
             setLoading(true)
+            return
         }
     }, [templates.length, searchParamsRaw])
 
@@ -119,21 +122,13 @@ export default function GridView() {
                 <h2 className="text-left">{__('Server error', 'extendify')}</h2>
                 <code
                     className="block max-w-xl p-4 mb-4"
-                    style={{
-                        minHeight: '10rem',
-                    }}>
+                    style={{ minHeight: '10rem' }}>
                     {serverError}
                 </code>
                 <Button
                     isTertiary
-                    onClick={() => {
-                        updateSearchParams({
-                            taxonomies: {},
-                            search: '',
-                        })
-                        fetchTemplates()
-                    }}>
-                    {__('Press here to reload experience')}
+                    onClick={() => resetTemplates() && fetchTemplates()}>
+                    {__('Press here to reload')}
                 </Button>
             </div>
         )
@@ -167,6 +162,7 @@ export default function GridView() {
         599: 2,
         400: 1,
     }
+
     return (
         <>
             {loading && (
@@ -207,4 +203,4 @@ export default function GridView() {
             )}
         </>
     )
-}
+})

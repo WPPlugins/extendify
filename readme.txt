@@ -3,7 +3,7 @@ Contributors: extendify, richtabor, kbat82, clubkert, arturgrabo
 Tags: page builder, editor, patterns, drag-and-drop, blocks, visual editor, wysiwyg, design, website builder, landing page builder, front-end builder
 Requires at least: 5.4
 Tested up to: 5.9.0
-Stable tag: 0.2.0
+Stable tag: 0.3.0
 Requires PHP: 5.6
 License: GPLv2
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -62,10 +62,10 @@ Choose from Gutenberg block pattern types for every part of your website, includ
  Layouts are a full collection of Gutenberg block patterns that are put together in effective and compelling page templates. By selecting the “Layouts” tab at the top of the library, you’ll see the beautiful full page templates that you can then add to your site.
 
 = Free Imports =
-Each user can import up to 5 Gutenberg block patterns, templates, or layouts per site completely free. You can publish and use these elements on your site without a subscription to Extendify.
+Users gets 5 free imports per site each calendar month. Free imports can be used with base Gutenberg block patterns, templates, and layouts. You can publish and use these elements on your site without a subscription to Extendify.
 
 = Extendify Pro =
-Upgrade to [Extendify Pro](https://extendify.com/pricing/) for unlimited access to the full library of beautiful Gutenberg block patterns, templates, and layouts. Extendify Pro users can import any Gutenberg block patterns, templates, and layouts they wish and continue using them on their site forever. A subscription is not required for your Gutenberg block patterns, templates, and layouts to continue to work perfectly on your site.
+Upgrade to [Extendify Pro](https://extendify.com/pricing/) for unlimited access to the full library of beautiful Gutenberg block patterns, templates, and layouts. Extendify Pro includes access to our "Pro" patterns and layouts. Users can import any Gutenberg block patterns, templates, and layouts they wish and continue using them on their site forever. A subscription is not required for your Gutenberg block patterns, templates, and layouts to continue to work perfectly on your site.
 
 = Like Extendify? =
 - Follow us on [Twitter](https://www.twitter.com/extendifyinc).
@@ -119,6 +119,13 @@ Nope! Extendify imports lightweight block-based content that is served directly 
 3. The Extendify library, as seen with the Twenty Twenty Two block theme
 
 == Changelog ==
+
+= 0.3.0 - 2022-01-25 =
+- Improve layout rendering performance
+- Improve utility styles to better support WordPress 5.9
+- Add fallback for blurred background in Firefox
+- Add refresh screen when user is idle after 10 minutes
+- Fix missing property check
 
 = 0.2.0 - 2022-01-13 =
 - Add initial support for pro patterns

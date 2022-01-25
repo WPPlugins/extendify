@@ -1,5 +1,5 @@
 import classNames from 'classnames'
-import { useEffect, useState, useRef } from '@wordpress/element'
+import { useEffect, useState, useRef, useMemo } from '@wordpress/element'
 import { __, sprintf } from '@wordpress/i18n'
 import { BlockPreview } from '@wordpress/block-editor'
 import { rawHandler } from '@wordpress/blocks'
@@ -27,8 +27,12 @@ export function ImportTemplateBlock({ template }) {
     )
     const loggedIn = useUserStore((state) => state.apiKey.length)
     const setOpen = useGlobalStore((state) => state.setOpen)
-    const setCurrentModal = useGlobalStore((state) => state.setCurrentModal)
-    const blocks = rawHandler({ HTML: template.fields.code })
+    const pushModal = useGlobalStore((state) => state.pushModal)
+    const removeAllModals = useGlobalStore((state) => state.removeAllModals)
+    const blocks = useMemo(
+        () => rawHandler({ HTML: template.fields.code }),
+        [template.fields.code],
+    )
     const [loaded, setLoaded] = useState(false)
     const devMode = useIsDevMode()
 
@@ -48,7 +52,7 @@ export function ImportTemplateBlock({ template }) {
             .then(() => {
                 setTimeout(() => {
                     injectTemplateBlocks(blocks, template)
-                        .then(() => setCurrentModal(null))
+                        .then(() => removeAllModals())
                         .then(() => setOpen(false))
                         .then(() => canImportMiddleware.reset())
                 }, 100)
@@ -69,11 +73,11 @@ export function ImportTemplateBlock({ template }) {
         TemplatesApi.maybeImport(template)
 
         if (template?.fields?.pro && !loggedIn) {
-            setCurrentModal(<ProModal />)
+            pushModal(<ProModal />)
             return
         }
         if (!hasAvailableImports()) {
-            setCurrentModal(<NoImportModal />)
+            pushModal(<NoImportModal />)
             return
         }
 
@@ -85,13 +89,31 @@ export function ImportTemplateBlock({ template }) {
     // TODO: This can probably be removed after WP 5.9
     useEffect(() => {
         const rafIds = []
-        let rafId1, rafId2, rafId3
+        const timeouts = []
+        let rafId1, rafId2, rafId3, rafId4
         rafId1 = window.requestAnimationFrame(() => {
             rafId2 = window.requestAnimationFrame(() => {
                 importButtonRef.current
                     .querySelectorAll('iframe')
                     .forEach((frame) => {
+                        const inner = frame.contentWindow.document.body
                         const rafId = window.requestAnimationFrame(() => {
+                            const maybeRoot =
+                                inner.querySelector('.is-root-container')
+                            if (maybeRoot) {
+                                const height = maybeRoot?.offsetHeight
+                                if (height) {
+                                    rafId4 = window.requestAnimationFrame(
+                                        () => {
+                                            frame.style.height = height + 'px'
+                                        },
+                                    )
+                                    const id = window.setTimout(() => {
+                                        frame.style.height = height + 'px'
+                                    }, 1000)
+                                    timeouts.push(id)
+                                }
+                            }
                             frame.contentWindow.dispatchEvent(
                                 new Event('resize'),
                             )
@@ -104,10 +126,12 @@ export function ImportTemplateBlock({ template }) {
                 })
             })
         })
-        return () =>
-            [...rafIds, rafId1, rafId2, rafId3].forEach((id) =>
+        return () => {
+            ;[...rafIds, rafId1, rafId2, rafId3, rafId4].forEach((id) =>
                 window.cancelAnimationFrame(id),
             )
+            timeouts.forEach((id) => window.clearTimeout(id))
+        }
     }, [])
 
     return (
@@ -139,7 +163,7 @@ export function ImportTemplateBlock({ template }) {
             {/* Show dev info after the preview is loaded to trigger observer */}
             {devMode && loaded && <DevButtonOverlay template={template} />}
             {template?.fields?.pro && (
-                <div className="bg-white border font-semibold border-black absolute z-20 top-3 right-3 py-1 px-2 rounded-md shadow-md no-underline text-black pointer-events-none">
+                <div className="bg-white bg-wp-theme-500 border font-medium border-none absolute z-20 top-4 right-4 py-1 px-2.5 rounded-md shadow-sm no-underline text-white pointer-events-none">
                     {__('Pro', 'extendify')}
                 </div>
             )}
