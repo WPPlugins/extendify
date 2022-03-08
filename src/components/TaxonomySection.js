@@ -3,7 +3,7 @@ import classNames from 'classnames'
 import { useTemplatesStore } from '@extendify/state/Templates'
 import { getTaxonomyName } from '@extendify/util/general'
 
-export default function TaxonomySection({ taxType, taxonomies }) {
+export default function TaxonomySection({ taxType, taxonomies, taxLabel }) {
     const updateTaxonomies = useTemplatesStore(
         (state) => state.updateTaxonomies,
     )
@@ -12,7 +12,7 @@ export default function TaxonomySection({ taxType, taxonomies }) {
     if (!taxonomies?.length > 0) return null
     return (
         <PanelBody
-            title={getTaxonomyName(taxType)}
+            title={getTaxonomyName(taxLabel ?? taxType)}
             className="ext-type-control p-0"
             initialOpen={true}>
             <PanelRow>

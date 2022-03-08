@@ -229,7 +229,7 @@ export const SiteTypeSelector = ({ value, setValue, terms }) => {
                             className="mt-4 w-full cursor-pointer bg-transparent pl-0 text-left text-sm text-wp-theme-500 hover:text-wp-theme-500"
                             onClick={() => {
                                 setExpanded(false)
-                                setValue('Unknown')
+                                setValue({ slug: '', title: 'Unknown' })
                             }}>
                             {__('Reset', 'extendify')}
                         </button>

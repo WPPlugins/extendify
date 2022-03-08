@@ -19,11 +19,13 @@ export const DevSettings = () => {
                 participatingTestsGroups: [],
             })
             await useUserStore.persist.rehydrate()
+            window.extendifyData._canRehydrate = false
             setProcessing(false)
             return
         }
         useUserStore.persist.clearStorage()
         await new Promise((resolve) => setTimeout(resolve, 1000))
+        window.extendifyData._canRehydrate = true
         setCanHydrate(true)
         setProcessing(false)
     }

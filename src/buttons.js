@@ -4,7 +4,7 @@ import { __ } from '@wordpress/i18n'
 import { Icon } from '@wordpress/icons'
 import { registerPlugin } from '@wordpress/plugins'
 import LibraryAccessModal from '@extendify/components/LibraryAccessModal'
-import { CtaButton, MainButton } from '@extendify/components/MainButtons'
+import { CtaButton, MainButtonWrapper } from '@extendify/components/MainButtons'
 import { brandMark } from '@extendify/components/icons/'
 
 const userState = window.extendifyData?.user?.state
@@ -37,12 +37,12 @@ if (window._wpLoadBlockEditor) {
             document
                 .querySelector('.edit-post-header-toolbar')
                 .append(buttonContainer)
-            render(<MainButton />, buttonContainer)
+            render(<MainButtonWrapper />, buttonContainer)
 
             if (!isLibraryEnabled()) {
                 document
                     .getElementById('extendify-templates-inserter-btn')
-                    .classList.add('invisible')
+                    .classList.add('hidden')
             }
             finish()
         })

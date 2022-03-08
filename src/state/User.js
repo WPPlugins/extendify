@@ -18,7 +18,8 @@ const isGlobalLibraryEnabled = () =>
 const activeTests = {
     ['notice-position']: '0001',
     ['main-button-text']: '0002',
-    ['import-counter-color']: '0003',
+    ['default-or-alt-sitetype']: '0004',
+    ['import-counter-type']: '0005',
 }
 
 export const useUserStore = create(
@@ -29,7 +30,6 @@ export const useUserStore = create(
             email: '',
             apiKey: '',
             uuid: '',
-            group: 0,
             sdkPartner: '',
             noticesDismissedAt: {},
             modalNoticesDismissedAt: {},
@@ -74,9 +74,8 @@ export const useUserStore = create(
                 )
             },
             testGroup(testKey, groupOptions) {
-                if (!get().uuid) return
                 if (!Object.keys(activeTests).includes(testKey)) return
-                const groups = get().participatingTestsGroups
+                let groups = get().participatingTestsGroups
                 // If the test is already in the group, don't add it again
                 if (!groups[testKey]) {
                     set({
@@ -85,6 +84,7 @@ export const useUserStore = create(
                         }),
                     })
                 }
+                groups = get().participatingTestsGroups
                 return groups[testKey]
             },
             activeTestGroups() {

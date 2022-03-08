@@ -3,7 +3,7 @@ Contributors: extendify, richtabor, kbat82, clubkert, arturgrabo
 Tags: templates, patterns, layouts, blocks, gutenberg
 Requires at least: 5.4
 Tested up to: 5.9.0
-Stable tag: 0.5.0
+Stable tag: 0.6.0
 Requires PHP: 5.6
 License: GPLv2
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -123,6 +123,12 @@ Nope! Extendify imports lightweight block-based content that is served directly 
 3. The Extendify library, as seen with the Twenty Twenty Two block theme
 
 == Changelog ==
+
+= 0.6.0 - 2022-03-08 =
+- Add new design categories
+- Add ability to open library via search param
+- Tweak get_plugins call to not cache results
+- Improve toolbar on mobile
 
 = 0.5.0 - 2022-02-22 =
 - Add support for inverted style patterns
