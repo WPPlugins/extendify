@@ -112,7 +112,7 @@ export const useUserStore = create(
                     Number(get().totalAvailableImports()) -
                     Number(get().runningImports)
                 // If they have no allowed imports, this might be a first load
-                // where it's just fetching templates (and/or their max alllowed)
+                // where it's just fetching templates (and/or their max allowed)
                 if (!get().allowedImports) {
                     return null
                 }

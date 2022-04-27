@@ -101,14 +101,14 @@ const LibraryEnableDisable = () => {
 }
 
 // Load this button always, which is used to enable or disable
-// FSE doesn't seem to recgonize registerPlugin (yet)
+// FSE doesn't seem to recognize registerPlugin (yet)
 try {
     registerPlugin('extendify-settings-enable-disable', {
         render: LibraryEnableDisable,
     })
 } catch (e) {
     console.error(
-        'registerPlugin not supported? (error handled gradefully)',
+        'registerPlugin not supported? (error handled gracefully)',
         e.message,
     )
 }
