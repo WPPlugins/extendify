@@ -5,7 +5,7 @@
  * Plugin URI:        https://extendify.com/?utm_source=wp-plugins&utm_campaign=plugin-uri&utm_medium=wp-dash
  * Author:            Extendify
  * Author URI:        https://extendify.com/?utm_source=wp-plugins&utm_campaign=author-uri&utm_medium=wp-dash
- * Version:           0.8.0
+ * Version:           0.8.1
  * License:           GPL-2.0-or-later
  * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
  * Text Domain:       extendify
@@ -61,7 +61,6 @@ if (!class_exists('ExtendifySdk') && !class_exists('Extendify')) :
             if (!self::$loaded) {
                 self::$loaded = true;
                 require dirname(__FILE__) . '/bootstrap.php';
-                $app = new Extendify\Library\App();
                 if (!defined('EXTENDIFY_BASE_URL')) {
                     define('EXTENDIFY_BASE_URL', plugin_dir_url(__FILE__));
                 }
