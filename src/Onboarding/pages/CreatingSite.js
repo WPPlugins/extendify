@@ -2,8 +2,9 @@ import { useSelect } from '@wordpress/data'
 import { useEffect, useState, useCallback } from '@wordpress/element'
 import { __, sprintf } from '@wordpress/i18n'
 import { createOrder } from '@onboarding/api/DataApi'
-import { updateTemplatePart } from '@onboarding/api/WPApi'
+import { installPlugin, updateTemplatePart } from '@onboarding/api/WPApi'
 import { updateOption } from '@onboarding/api/WPApi'
+import { useWarnOnLeave } from '@onboarding/hooks/useWarnOnLeave'
 import { PageLayout } from '@onboarding/layouts/PageLayout'
 import { createWordpressPages, saveThemeJson } from '@onboarding/lib/wp'
 import { CreateError } from '@onboarding/pages/CreateError'
@@ -13,13 +14,12 @@ import { Checkmark, SpinnerIcon } from '@onboarding/svg'
 
 export const CreatingSite = () => {
     const canLaunch = useUserSelectionStore((state) => state.canLaunch())
-    const { siteType, siteInformation, pages, style, goals } =
+    const { siteType, siteInformation, pages, style, goals, plugins } =
         useUserSelectionStore()
     const [info, setInfo] = useState([])
     const theme = useSelect((select) => select('core').getCurrentTheme())
-    const inform = (msg) => {
-        setInfo((info) => [msg, ...info])
-    }
+    const inform = (msg) => setInfo((info) => [msg, ...info])
+    useWarnOnLeave()
     const doEverything = useCallback(async () => {
         if (!canLaunch) {
             throw new Error(__('Site is not ready to launch.', 'extendify'))
@@ -28,6 +28,14 @@ export const CreatingSite = () => {
         await updateOption('blogname', siteInformation.title)
         await new Promise((resolve) => setTimeout(resolve, 2000))
         inform(__('Installing your theme', 'extendify'))
+        await saveThemeJson(style)
+        if (plugins?.length) {
+            inform(__('Installing plugins', 'extendify'))
+            await Promise.all([
+                ...plugins.map((plugin) => installPlugin(plugin.wordpressSlug)),
+                new Promise((resolve) => setTimeout(resolve, 2000)),
+            ])
+        }
         await saveThemeJson(style)
         await new Promise((resolve) => setTimeout(resolve, 2000))
         inform(__('Inserting header area', 'extendify'))
@@ -56,6 +64,7 @@ export const CreatingSite = () => {
     }, [
         pages,
         goals,
+        plugins,
         siteType,
         style,
         canLaunch,

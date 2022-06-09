@@ -1,14 +1,14 @@
 import { __ } from '@wordpress/i18n'
+import { Card } from '@onboarding/components/Card'
 import { PagePreview } from '@onboarding/components/PagePreview'
 import { StylePreview } from '@onboarding/components/StyledPreview'
 import { PageLayout } from '@onboarding/layouts/PageLayout'
+import { stripUrlParams } from '@onboarding/lib/util'
 import { usePagesStore } from '@onboarding/state/Pages'
 import { useUserSelectionStore } from '@onboarding/state/UserSelections'
 
 export const SiteSummary = () => {
-    const siteType = useUserSelectionStore((state) => state.siteType)
-    const style = useUserSelectionStore((state) => state.style)
-    const pages = useUserSelectionStore((state) => state.pages)
+    const { siteType, style, pages, plugins } = useUserSelectionStore()
     const setPage = usePagesStore((state) => state.setPage)
 
     return (
@@ -43,7 +43,7 @@ export const SiteSummary = () => {
                         ) : (
                             <button
                                 onClick={() => setPage('site-type-select')}
-                                className="bg-transparent text-partner-primary underline">
+                                className="bg-transparent text-partner-primary underline text-base">
                                 {__('Press to set a site type', 'extendify')}
                             </button>
                         )}
@@ -54,18 +54,26 @@ export const SiteSummary = () => {
                         </div>
                         {style?.label ? (
                             <div
-                                className="w-80 cursor-pointer overflow-hidden border rounded-lg p-4"
+                                className="cursor-pointer overflow-hidden border rounded-lg"
                                 onClick={() => setPage('site-style-select')}
                                 title={__(
                                     'Press to change the site style',
                                     'extendify',
                                 )}>
-                                <StylePreview style={style} blockHeight={350} />
+                                <div
+                                    className="p-2 relative"
+                                    style={{ height: 354, width: 255 }}
+                                    key={style.recordId}>
+                                    <StylePreview
+                                        style={style}
+                                        blockHeight={354}
+                                    />
+                                </div>
                             </div>
                         ) : (
                             <button
                                 onClick={() => setPage('site-style-select')}
-                                className="bg-transparent text-partner-primary underline">
+                                className="bg-transparent text-partner-primary underline text-base">
                                 {__('Press to set a style type', 'extendify')}
                             </button>
                         )}
@@ -82,15 +90,22 @@ export const SiteSummary = () => {
                                     'Press to change the selected pages',
                                     'extendify',
                                 )}>
-                                <div className="grid w-full grid-cols-3 gap-4">
-                                    {pages.map((page) => {
+                                <div className="lg:flex space-y-6 -m-8 lg:space-y-0 flex-wrap">
+                                    {pages?.map((page) => {
                                         return (
-                                            <PagePreview
-                                                key={page.id}
-                                                lock={true}
-                                                page={page}
-                                                blockHeight={175}
-                                            />
+                                            <div
+                                                className="p-8 relative"
+                                                style={{
+                                                    height: 354,
+                                                    width: 255,
+                                                }}
+                                                key={page.id}>
+                                                <PagePreview
+                                                    displayOnly={true}
+                                                    page={page}
+                                                    blockHeight={175}
+                                                />
+                                            </div>
                                         )
                                     })}
                                 </div>
@@ -98,11 +113,40 @@ export const SiteSummary = () => {
                         ) : (
                             <button
                                 onClick={() => setPage('site-pages-select')}
-                                className="bg-transparent text-partner-primary underline">
+                                className="bg-transparent text-partner-primary underline text-base">
                                 {__('Press to set your pages', 'extendify')}
                             </button>
                         )}
                     </div>
+                    {plugins.length > 0 ? (
+                        <div className="flex items-start">
+                            <div className="w-20 flex-shrink-0 text-base">
+                                {__('Plugins:', 'extendify')}
+                            </div>
+                            <div
+                                className="flex items-start space-x-2 cursor-pointer w-full"
+                                onClick={() => setPage('suggested-plugins')}
+                                title={__(
+                                    'Press to change the selected plugins',
+                                    'extendify',
+                                )}>
+                                <div className="grid w-full grid-cols-3 gap-4">
+                                    {plugins.map((plugin) => (
+                                        <Card
+                                            key={plugin.id}
+                                            lock={true}
+                                            image={stripUrlParams(
+                                                plugin.previewImage,
+                                            )}
+                                            name={plugin.name}
+                                            heading={plugin.heading}
+                                            description={plugin.description}
+                                        />
+                                    ))}
+                                </div>
+                            </div>
+                        </div>
+                    ) : null}
                 </div>
             </div>
         </PageLayout>

@@ -10,9 +10,7 @@ export const fetcher = async () => {
     const title = await getOption('blogname')
     return { title }
 }
-export const fetchData = () => {
-    return { key: 'site-info' }
-}
+export const fetchData = () => ({ key: 'site-info' })
 export const SiteInformation = () => {
     const { siteInformation, setSiteInformation } = useUserSelectionStore()
     const initialFocus = useRef(null)

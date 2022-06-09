@@ -6,6 +6,7 @@ export const getStyles = (data) =>
     api.get('onboarding/styles', { params: data })
 
 export const getGoals = () => api.get('onboarding/goals')
+export const getSuggestedPlugins = () => api.get('onboarding/suggested-plugins')
 
 export const getLayoutTypes = () => api.get('onboarding/layout-types')
 

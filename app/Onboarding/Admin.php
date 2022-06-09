@@ -27,6 +27,7 @@ class Admin
      */
     public function __construct()
     {
+        // Whether to load Extendify Launch or not.
         if (!Config::$showOnboarding) {
             return;
         }
@@ -38,6 +39,7 @@ class Admin
         self::$instance = $this;
         $this->loadScripts();
         $this->addAdminMenu();
+        $this->redirectOnLogin();
     }
 
     /**
@@ -72,10 +74,40 @@ class Admin
     {
         \add_action('admin_menu', function () {
             if (Config::$environment === 'DEVELOPMENT' || Config::$showOnboarding) {
-                \add_submenu_page('extendify', 'Welcome', 'Welcome', Config::$requiredCapability, 'extendify', '', 400);
+                \add_submenu_page('extendify', \__('Welcome', 'extendify'), \__('Welcome', 'extendify'), Config::$requiredCapability, 'extendify', '', 400);
                 \add_submenu_page('extendify', 'Extendify Launch', 'Extendify Launch', Config::$requiredCapability, 'post-new.php?extendify=onboarding', '', 500);
             }
         });
+    }
+
+    /**
+     * Always redirect to Extendify Launch on login unless onboarding has been previously completed or skipped.
+     *
+     * Applies to the main admin account, whose email matches the entry in WP Admin > Settings > General.
+     *
+     * @return void
+     */
+    public function redirectOnLogin()
+    {
+        // phpcs:disable Generic.CodeAnalysis.UnusedFunctionParameter
+        \add_filter('login_redirect', function ($location, $request, $user) {
+            // Don't redirect if Launch previously completed, or user skipped to WP admin.
+            if (get_option('extendify_onboarding_skipped', 0) || get_option('extendify_onboarding_completed', 0)) {
+                return $location;
+            }
+
+            // Redirect to Extendify Launch if user is admin, and their email matches the entry in general settings.
+            if (is_object($user) && isset($user->data->user_email)) {
+                $loginEmail = $user->data->user_email;
+                $adminEmail = \get_option('admin_email');
+                if ($loginEmail === $adminEmail && (isset($user->roles) && is_array($user->roles))) {
+                    return in_array('administrator', $user->roles, true) ? admin_url() . 'post-new.php?extendify=onboarding' : $location;
+                }
+            }
+
+            // Redirect as normal.
+            return $location;
+        }, 10, 3);
     }
 
     /**

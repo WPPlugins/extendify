@@ -65,7 +65,6 @@ Axios.interceptors.response.use(
     (error) => handleErrors(error),
 )
 
-// TODO: setup a pipe function instead of this nested pattern
 Axios.interceptors.request.use(
     (request) => checkDevMode(addDefaults(request)),
     (error) => error,

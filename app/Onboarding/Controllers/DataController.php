@@ -79,6 +79,17 @@ class DataController
     }
 
     /**
+     * Get Goals information.
+     *
+     * @return \WP_REST_Response
+     */
+    public static function getSuggestedPlugins()
+    {
+        $response = Http::get('/suggested-plugins');
+        return new \WP_REST_Response($response);
+    }
+
+    /**
      * Send data about the order.
      *
      * @param \WP_REST_Request $request - The request.

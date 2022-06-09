@@ -14,9 +14,7 @@ import {
 } from './SiteStyle'
 
 export const fetcher = () => getSiteTypes()
-export const fetchData = () => {
-    return { key: 'site-types' }
-}
+export const fetchData = () => ({ key: 'site-types' })
 export const SiteTypeSelect = () => {
     const siteType = useUserSelectionStore((state) => state.siteType)
     const nextPage = usePagesStore((state) => state.nextPage)
@@ -34,7 +32,7 @@ export const SiteTypeSelect = () => {
     useEffect(() => {
         if (loading) return
         if (siteType?.slug) return
-        const defaultSiteType = siteTypes.find(
+        const defaultSiteType = siteTypes?.find(
             (record) => record.slug === 'default',
         )
         if (defaultSiteType) {

@@ -59,6 +59,7 @@ use Extendify\Library\Controllers\SiteSettingsController;
         ApiRouter::get('/onboarding/styles', [DataController::class, 'getStyles']);
         ApiRouter::get('/onboarding/layout-types', [DataController::class, 'getLayoutTypes']);
         ApiRouter::get('/onboarding/goals', [DataController::class, 'getGoals']);
+        ApiRouter::get('/onboarding/suggested-plugins', [DataController::class, 'getSuggestedPlugins']);
         ApiRouter::get('/onboarding/template', [DataController::class, 'getTemplate']);
         ApiRouter::post('/onboarding/orders', [DataController::class, 'createOrder']);
 

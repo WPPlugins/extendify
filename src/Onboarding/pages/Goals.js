@@ -8,12 +8,10 @@ import { usePagesStore } from '@onboarding/state/Pages'
 import { useUserSelectionStore } from '@onboarding/state/UserSelections'
 
 export const fetcher = () => getGoals()
-export const fetchData = () => {
-    return { key: 'goals' }
-}
+export const fetchData = () => ({ key: 'goals' })
 export const Goals = () => {
-    const { data: goals } = useFetch(fetchData, fetcher)
-    const { toggleGoal, hasGoal } = useUserSelectionStore()
+    const { data: goals, loading } = useFetch(fetchData, fetcher)
+    const { toggle, has } = useUserSelectionStore()
     const nextPage = usePagesStore((state) => state.nextPage)
     const initialFocus = useRef()
 
@@ -42,27 +40,34 @@ export const Goals = () => {
                 <p className="mt-0 mb-8 text-base">
                     {__('Select the goals relevant to your site:', 'extendify')}
                 </p>
-                <form
-                    onSubmit={(e) => {
-                        e.preventDefault()
-                        nextPage()
-                    }}
-                    className="w-full max-w-2xl grid lg:grid-cols-2 gap-4 goal-select">
-                    {/* Added so forms can be submitted by pressing Enter */}
-                    <input type="submit" className="hidden" />
-                    {goals?.map((goal, index) => (
-                        <div
-                            key={goal.id}
-                            className="border p-4"
-                            ref={index === 0 ? initialFocus : undefined}>
-                            <CheckboxControl
-                                label={goal.title}
-                                checked={hasGoal(goal)}
-                                onChange={() => toggleGoal(goal)}
-                            />
-                        </div>
-                    ))}
-                </form>
+                {loading ? (
+                    <p>{__('Loading...', 'extendify')}</p>
+                ) : (
+                    <form
+                        onSubmit={(e) => {
+                            e.preventDefault()
+                            nextPage()
+                        }}
+                        className="w-full max-w-2xl grid lg:grid-cols-2 gap-4 goal-select">
+                        {/* Added so forms can be submitted by pressing Enter */}
+                        <input type="submit" className="hidden" />
+                        {goals &&
+                            goals?.map((goal, index) => (
+                                <div
+                                    key={goal.id}
+                                    className="border p-4"
+                                    ref={
+                                        index === 0 ? initialFocus : undefined
+                                    }>
+                                    <CheckboxControl
+                                        label={goal.title}
+                                        checked={has('goals', goal)}
+                                        onChange={() => toggle('goals', goal)}
+                                    />
+                                </div>
+                            ))}
+                    </form>
+                )}
             </div>
         </PageLayout>
     )

@@ -3,9 +3,9 @@ import { useState, useEffect } from '@wordpress/element'
 import { __ } from '@wordpress/i18n'
 import { getLayoutTypes } from '@onboarding/api/DataApi'
 import { PagePreview } from '@onboarding/components/PagePreview'
+import { useFetch } from '@onboarding/hooks/useFetch'
 import { PageLayout } from '@onboarding/layouts/PageLayout'
 import { useUserSelectionStore } from '@onboarding/state/UserSelections'
-import { useFetch } from '../hooks/useFetch'
 
 export const fetcher = async () => {
     // TODO: these transforms should be moved to the server eventually
@@ -30,14 +30,13 @@ export const fetchData = () => {
 export const SitePages = () => {
     const { data: availablePages } = useFetch(fetchData, fetcher)
     const [toggleAllPages, setToggleAllPages] = useState(false)
-    const pagesSelected = useUserSelectionStore((state) => state.pages)
+    const { pages: pagesSelected, add, remove } = useUserSelectionStore()
 
     // Toggle all pages on/off (except home)
     const updateToggleStatus = () => {
         availablePages?.map((page) => {
-            toggleAllPages
-                ? useUserSelectionStore.getState().removePage(page)
-                : useUserSelectionStore.getState().addPage(page)
+            if (page.slug === 'home') return
+            toggleAllPages ? remove('pages', page) : add('pages', page)
         })
     }
 
@@ -48,10 +47,8 @@ export const SitePages = () => {
 
     // Select all pages by default
     useEffect(() => {
-        availablePages?.map((page) => {
-            useUserSelectionStore.getState().addPage(page)
-        })
-    }, [availablePages])
+        availablePages?.map((page) => add('pages', page))
+    }, [availablePages, add])
 
     return (
         <PageLayout>
@@ -60,7 +57,7 @@ export const SitePages = () => {
                     {__('What pages do you want on this site?', 'extendify')}
                 </h1>
                 <p className="text-base opacity-70">
-                    {__('You can add more later', 'extendify')}
+                    {__('You may add more later', 'extendify')}
                 </p>
             </div>
             <div className="w-full">
@@ -78,15 +75,19 @@ export const SitePages = () => {
                         onChange={updateToggleStatus}
                     />
                 </div>
-                <div className="grid w-full grid-cols-2 gap-8">
+                <div className="lg:flex space-y-6 -m-8 lg:space-y-0 flex-wrap">
                     {availablePages?.map((page) => {
                         return (
-                            <PagePreview
-                                key={page.id}
-                                lock={false}
-                                page={page}
-                                blockHeight={390}
-                            />
+                            <div
+                                className="p-8 relative"
+                                style={{ height: 442.5, width: 318.75 }}
+                                key={page.id}>
+                                <PagePreview
+                                    lock={page?.slug === 'home'}
+                                    page={page}
+                                    blockHeight={442.5}
+                                />
+                            </div>
                         )
                     })}
                 </div>

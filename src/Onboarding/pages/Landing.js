@@ -7,6 +7,7 @@ import { usePagesStore } from '@onboarding/state/Pages'
 export const Landing = () => {
     const nextPage = usePagesStore((state) => state.nextPage)
     const continueButton = useRef(null)
+
     useEffect(() => {
         const raf = requestAnimationFrame(() => continueButton.current.focus())
         return () => cancelAnimationFrame(raf)
@@ -41,7 +42,7 @@ export const Landing = () => {
                 <p className="mt-0 mb-8 text-base">
                     {__('Pick one:', 'extendify')}
                 </p>
-                <div className="button-card-wrap">
+                <div className="lg:flex lg:space-x-8">
                     <button
                         onClick={nextPage}
                         ref={continueButton}

@@ -4,18 +4,32 @@ import { useState, useRef, useEffect, useMemo } from '@wordpress/element'
 import { __ } from '@wordpress/i18n'
 import classNames from 'classnames'
 import { parseThemeJson } from '@onboarding/api/WPApi'
+import { useIsMounted } from '@onboarding/hooks/useIsMounted'
+import { lowerImageQuality } from '@onboarding/lib/util'
 import { useUserSelectionStore } from '@onboarding/state/UserSelections'
 import { SpinnerIcon } from '@onboarding/svg'
 
-export const StylePreview = ({ style, selectStyle, blockHeight, onHover }) => {
+export const StylePreview = ({
+    style,
+    selectStyle,
+    blockHeight,
+    onHover = null,
+}) => {
     const siteType = useUserSelectionStore((state) => state.siteType)
+    const isMounted = useIsMounted()
     const [code, setCode] = useState('')
     const [themeJson, setThemeJson] = useState('')
     const [loaded, setLoaded] = useState(false)
+    const [inView, setInView] = useState(false)
     const [hoverCleanup, setHoverCleanup] = useState(null)
     const previewContainer = useRef(null)
     const content = useRef(null)
-    const blocks = useMemo(() => rawHandler({ HTML: code }), [code])
+    const blockRef = useRef(null)
+    const observer = useRef(null)
+    const blocks = useMemo(
+        () => rawHandler({ HTML: lowerImageQuality(code) }),
+        [code],
+    )
     const transformedStyles = useMemo(
         () => transformStyles([{ css: themeJson }], '.editor-styles-wrapper'),
         [themeJson],
@@ -51,15 +65,17 @@ export const StylePreview = ({ style, selectStyle, blockHeight, onHover }) => {
         const scale = p.offsetWidth / 1400
         const iframe = content.current
         const body = iframe.contentDocument.body
-        iframe.style.maxHeight = `${blockHeight / scale}px`
         if (body?.style) {
             body.style.transitionProperty = 'all'
             body.style.top = 0
         }
 
         const handleIn = () => {
-            const bodyHeight = body.offsetHeight - blockHeight / scale
-
+            if (!body.offsetHeight) return
+            const dynBlockHeight =
+                (blockRef?.current?.offsetHeight ?? blockHeight) - 32
+            const bodyHeight =
+                body.getBoundingClientRect().height - dynBlockHeight / scale
             body.style.transitionDuration =
                 Math.max(bodyHeight * 2, 3000) + 'ms'
             raf1 = window.requestAnimationFrame(() => {
@@ -67,7 +83,10 @@ export const StylePreview = ({ style, selectStyle, blockHeight, onHover }) => {
             })
         }
         const handleOut = () => {
-            const bodyHeight = body.offsetHeight - blockHeight / scale
+            if (!body.offsetHeight) return
+            const dynBlockHeight =
+                (blockRef?.current?.offsetHeight ?? blockHeight) - 32
+            const bodyHeight = body.offsetHeight - dynBlockHeight / scale
             body.style.transitionDuration = bodyHeight + 'ms'
             raf2 = window.requestAnimationFrame(() => {
                 body.style.top = 0
@@ -89,7 +108,7 @@ export const StylePreview = ({ style, selectStyle, blockHeight, onHover }) => {
     }, [blockHeight, loaded])
 
     useEffect(() => {
-        if (!blocks?.length) return
+        if (!blocks?.length || !inView) return
         let iframe
 
         // Inserts theme styles after iframe is loaded
@@ -101,7 +120,9 @@ export const StylePreview = ({ style, selectStyle, blockHeight, onHover }) => {
                 )
             }
             content.current = iframe
-            setLoaded(true)
+            setTimeout(() => {
+                if (isMounted.current) setLoaded(true)
+            }, 500)
         }
         // The callback will attach a load event to the iframe
         const observer = new MutationObserver(() => {
@@ -123,22 +144,33 @@ export const StylePreview = ({ style, selectStyle, blockHeight, onHover }) => {
             observer.disconnect()
             iframe?.removeEventListener('load', handle)
         }
-    }, [blocks, transformedStyles])
+    }, [blocks, transformedStyles, isMounted, inView])
+
+    useEffect(() => {
+        // Only trigger the mutation observer if we are in view
+        if (!observer.current) {
+            observer.current = new IntersectionObserver((entries) => {
+                if (entries[0].isIntersecting) {
+                    setInView(true)
+                }
+            })
+        }
+        observer.current.observe(blockRef.current)
+        return () => {
+            observer.current.disconnect()
+        }
+    }, [])
 
     return (
         <>
             {loaded && code ? null : (
-                <div
-                    style={{ maxHeight: blockHeight }}
-                    className="w-full h-full bg-gray-50 flex items-center justify-center">
-                    <div className="flex flex-col items-center py-16">
-                        <SpinnerIcon className="spin w-8" />
-                    </div>
+                <div className="m-6 absolute inset-0 bg-gray-50 flex items-center justify-center">
+                    <SpinnerIcon className="spin w-8" />
                 </div>
             )}
             <div
+                ref={blockRef}
                 role={selectStyle ? 'button' : undefined}
-                style={{ maxHeight: blockHeight }}
                 tabIndex={selectStyle ? 0 : undefined}
                 aria-label={
                     selectStyle ? __('Press to select', 'extendify') : undefined
@@ -168,11 +200,13 @@ export const StylePreview = ({ style, selectStyle, blockHeight, onHover }) => {
                 }}
                 onClick={selectStyle ? () => selectStyle(style) : () => {}}>
                 <div ref={previewContainer} className="relative rounded-lg">
-                    <BlockPreview
-                        blocks={blocks}
-                        viewportWidth={1400}
-                        live={false}
-                    />
+                    {inView ? (
+                        <BlockPreview
+                            blocks={blocks}
+                            viewportWidth={1400}
+                            live={false}
+                        />
+                    ) : null}
                 </div>
             </div>
         </>

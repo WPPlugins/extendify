@@ -121,7 +121,7 @@ class Config
     }
 
     /**
-     * Whether to show onboarding
+     * Conditionally load Extendify Launch.
      *
      * @return boolean
      */

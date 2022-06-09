@@ -8,6 +8,7 @@ const initialState = {
     },
     style: null,
     pages: [],
+    plugins: [],
     goals: [],
 }
 const store = (set, get) => ({
@@ -19,45 +20,26 @@ const store = (set, get) => ({
         const siteInformation = { ...get().siteInformation, [name]: value }
         set({ siteInformation })
     },
-    hasGoal(goal) {
-        if (!goal?.id) return false
-        return get().goals.some((g) => g.id === goal.id)
+    has(type, item) {
+        if (!item?.id) return false
+        return get()[type].some((t) => t.id === item.id)
     },
-    addGoal(goal) {
-        if (get().hasGoal(goal)) return
-        set({ goals: [...get().goals, goal] })
+    add(type, item) {
+        if (get().has(type, item)) return
+        set({ [type]: [...get()[type], item] })
     },
-    removeGoal(goal) {
-        set({ goals: get().goals.filter((g) => g.id !== goal.id) })
+    remove(type, item) {
+        set({ [type]: get()[type].filter((t) => t.id !== item.id) })
     },
-    toggleGoal(goal) {
-        if (get().hasGoal(goal)) {
-            get().removeGoal(goal)
+    toggle(type, item) {
+        if (get().has(type, item)) {
+            get().remove(type, item)
             return
         }
-        get().addGoal(goal)
+        get().add(type, item)
     },
     setStyle(style) {
         set({ style })
-    },
-    hasPage(page) {
-        if (!page?.id) return false
-        return get().pages.some((p) => p.id === page.id)
-    },
-    addPage(page) {
-        if (get().hasPage(page)) return
-        set({ pages: [...get().pages, page] })
-    },
-    removePage(page) {
-        if (page.slug === 'home') return
-        set({ pages: get().pages.filter((p) => p.id !== page.id) })
-    },
-    togglePage(page) {
-        if (get().hasPage(page)) {
-            get().removePage(page)
-            return
-        }
-        get().addPage(page)
     },
     canLaunch() {
         // The user can launch if they have a complete selection

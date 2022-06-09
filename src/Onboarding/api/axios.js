@@ -24,9 +24,21 @@ function handleErrors(error) {
     return Promise.reject(findResponse(error.response))
 }
 
+function checkDevMode(request) {
+    request.headers['X-Extendify-Onboarding-Dev-Mode'] =
+        window.location.search.indexOf('DEVMODE') > -1
+    request.headers['X-Extendify-Onboarding-Local-Mode'] =
+        window.location.search.indexOf('LOCALMODE') > -1
+    return request
+}
+
 Axios.interceptors.response.use(
     (response) => findResponse(response),
     (error) => handleErrors(error),
+)
+Axios.interceptors.request.use(
+    (request) => checkDevMode(request),
+    (error) => error,
 )
 
 export { Axios }

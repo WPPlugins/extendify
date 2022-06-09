@@ -22,6 +22,12 @@ import {
     fetchData as siteTypeData,
 } from '@onboarding/pages/SiteTypeSelect'
 
+// import {
+//     SuggestedPlugins,
+//     fetcher as suggestedPluginsFetcher,
+//     fetchData as suggestedPluginsData,
+// } from '@onboarding/pages/SuggestedPlugins'
+
 export const pages = [
     ['landing', { component: Landing }],
     [
@@ -32,20 +38,28 @@ export const pages = [
             fetchData: siteInfoData,
         },
     ],
-    [
-        'goals',
-        {
-            component: Goals,
-            fetcher: goalsFetcher,
-            fetchData: goalsData,
-        },
-    ],
+    // [
+    //     'suggested-plugins',
+    //     {
+    //         component: SuggestedPlugins,
+    //         fetcher: suggestedPluginsFetcher,
+    //         fetchData: suggestedPluginsData,
+    //     },
+    // ],
     [
         'site-type-select',
         {
             component: SiteTypeSelect,
             fetcher: siteTypeFetcher,
             fetchData: siteTypeData,
+        },
+    ],
+    [
+        'goals',
+        {
+            component: Goals,
+            fetcher: goalsFetcher,
+            fetchData: goalsData,
         },
     ],
     ['site-style-select', { component: SiteStyle }],

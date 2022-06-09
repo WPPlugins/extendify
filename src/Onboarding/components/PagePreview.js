@@ -8,10 +8,13 @@ import { Checkmark } from '@onboarding/svg'
 import { findTheCode } from '../lib/util'
 
 export const fetcher = (data) => getTemplate(data)
-export const PagePreview = ({ lock, page, blockHeight }) => {
-    const pagesSelected = useUserSelectionStore((state) => state.pages)
-    const siteType = useUserSelectionStore((state) => state.siteType)
-    const style = useUserSelectionStore((state) => state.style)
+export const PagePreview = ({
+    page,
+    blockHeight,
+    lock = false,
+    displayOnly = false,
+}) => {
+    const { siteType, style, toggle, has } = useUserSelectionStore()
     const isHome = page?.slug === 'home'
     const { data: pageData } = useFetch(
         {
@@ -22,61 +25,62 @@ export const PagePreview = ({ lock, page, blockHeight }) => {
         },
         fetcher,
     )
-    if (isHome) {
-        lock = true
+    if (displayOnly) {
+        return (
+            <div className="text-base p-0 bg-transparent overflow-hidden rounded-lg border border-gray-100">
+                <div className="border-gray-100 border-b p-2 flex justify-between min-w-sm">
+                    {page.title}
+                </div>
+                <StylePreview
+                    blockHeight={blockHeight}
+                    key={style?.recordId}
+                    style={{
+                        ...style,
+                        code: findTheCode({ template: pageData }),
+                    }}
+                />
+            </div>
+        )
     }
 
-    const isPageSelected = pagesSelected?.find((p) => p?.id === page?.id)
     return (
-        <div
-            role={lock ? undefined : 'button'}
-            tabIndex={lock ? undefined : 0}
-            aria-label={lock ? undefined : __('Press to select', 'extendify')}
-            key={page.slug}
-            className={classNames(
-                'text-base p-0 bg-transparent overflow-hidden rounded-lg border border-gray-100',
-                {
-                    'button-focus': !lock,
-                },
-            )}
-            onKeyDown={(e) => {
-                if (['Enter', 'Space', ' '].includes(e.key)) {
-                    if (lock) return
-                    useUserSelectionStore.getState().togglePage(page)
-                }
-            }}
-            onClick={() =>
-                lock || useUserSelectionStore.getState().togglePage(page)
-            }>
-            <div className="border-gray-100 border-b p-2 flex justify-between min-w-sm">
-                <div
-                    className={classNames('flex items-center', {
-                        'text-gray-700': !isPageSelected,
-                    })}>
-                    <span>{page.title}</span>
-                    {lock && (
-                        <span
-                            title={
-                                isHome
-                                    ? __('Home page is required', 'extendify')
-                                    : null
-                            }
-                            className="w-4 h-4 text-base leading-none pl-2 mr-6 dashicons dashicons-lock"></span>
+        <div>
+            <div
+                role="button"
+                tabIndex={0}
+                aria-label={__('Press to select', 'extendify')}
+                disabled={lock}
+                className="text-base p-0 bg-transparent overflow-hidden rounded-lg border border-gray-100 button-focus"
+                title={lock ? __('This page is required', 'extendify') : null}
+                onKeyDown={(e) => {
+                    if (['Enter', 'Space', ' '].includes(e.key)) {
+                        if (!lock) toggle('pages', page)
+                    }
+                }}
+                onClick={() => lock || toggle('pages', page)}>
+                <div className="border-gray-100 border-b p-2 flex justify-between min-w-sm">
+                    <div
+                        className={classNames('flex items-center', {
+                            'text-gray-700': !has('pages', page),
+                        })}>
+                        <span>{page.title}</span>
+                        {lock && (
+                            <span className="w-4 h-4 text-base leading-none pl-2 mr-6 dashicons dashicons-lock"></span>
+                        )}
+                    </div>
+                    {has('pages', page) && (
+                        <Checkmark className="text-partner-primary-bg w-6" />
                     )}
                 </div>
-                {(lock || isPageSelected) && (
-                    <Checkmark className="text-partner-primary-bg w-6" />
-                )}
+                <StylePreview
+                    blockHeight={blockHeight}
+                    key={style?.recordId}
+                    style={{
+                        ...style,
+                        code: findTheCode({ template: pageData }),
+                    }}
+                />
             </div>
-
-            <StylePreview
-                blockHeight={blockHeight}
-                key={style?.slug}
-                style={{
-                    ...style,
-                    code: findTheCode({ template: pageData }),
-                }}
-            />
         </div>
     )
 }

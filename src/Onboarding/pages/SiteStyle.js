@@ -1,15 +1,14 @@
-import { useEffect } from '@wordpress/element'
+import { useCallback, useEffect, useState } from '@wordpress/element'
 import { __, sprintf } from '@wordpress/i18n'
-import { mutate } from 'swr'
 import { getStyles } from '@onboarding/api/DataApi'
 import { StylePreview } from '@onboarding/components/StyledPreview'
-import { useCache } from '@onboarding/hooks/useCache'
+import { useFetch } from '@onboarding/hooks/useFetch'
+import { useIsMountedLayout } from '@onboarding/hooks/useIsMounted'
 import { PageLayout } from '@onboarding/layouts/PageLayout'
+import { findTheCode } from '@onboarding/lib/util'
 import { usePagesStore } from '@onboarding/state/Pages'
 import { useUserSelectionStore } from '@onboarding/state/UserSelections'
-import { fetcher as pageDataFetcher } from '../components/PagePreview'
-import { useFetch } from '../hooks/useFetch'
-import { findTheCode } from '../lib/util'
+import { SpinnerIcon } from '@onboarding/svg'
 
 export const fetcher = async (params) => {
     const res = await getStyles(params)
@@ -42,37 +41,27 @@ export const fetchData = (siteType) => {
 export const SiteStyle = () => {
     const siteType = useUserSelectionStore((state) => state.siteType)
     const nextPage = usePagesStore((state) => state.nextPage)
-    const { data: styles, loading } = useFetch(fetchData, fetcher)
-    const selectStyle = (style) => {
-        useUserSelectionStore.getState().setStyle(style)
-        nextPage()
-    }
-    const cache = useCache()
-    const onHover = (style) => {
-        if (!style) return
-        let hoveringTimeout = 0
-        window.clearTimeout(hoveringTimeout)
-        hoveringTimeout = window.setTimeout(() => {
-            // Attempt to build the preview early
-            const pages = cache('layout-types')
-            pages?.forEach((page) => {
-                const data = {
-                    siteType: siteType.slug,
-                    layoutType: page.slug,
-                    baseLayout:
-                        page.slug === 'home' ? style?.homeBaseLayout : null,
-                    kit: page.slug !== 'home' ? style?.kit : null,
-                }
-                mutate(data, (cache) => {
-                    if (cache?.length) return cache
-                    return pageDataFetcher(data)
-                })
-            })
-        }, 100)
-        return () => {
-            window.clearTimeout(hoveringTimeout)
-        }
-    }
+    const { data, loading } = useFetch(fetchData, fetcher)
+    const isMounted = useIsMountedLayout()
+    const selectStyle = useCallback(
+        (style) => {
+            useUserSelectionStore.getState().setStyle(style)
+            nextPage()
+        },
+        [nextPage],
+    )
+    const [styles, setStyles] = useState([])
+
+    useEffect(() => {
+        if (!data?.length) return
+        ;(async () => {
+            for (const style of data) {
+                if (!isMounted.current) return
+                setStyles((styles) => [...styles, style])
+                await new Promise((resolve) => setTimeout(resolve, 1000))
+            }
+        })()
+    }, [data, isMounted])
 
     useEffect(() => {
         if (styles?.length && !useUserSelectionStore.getState().style) {
@@ -105,15 +94,28 @@ export const SiteStyle = () => {
                           )
                         : __('Pick your style', 'extendify')}
                 </p>
-                <div className="button-card-wrap">
+                <div className="lg:flex space-y-6 -m-6 lg:space-y-0 flex-wrap">
                     {styles?.map((style) => (
-                        <StylePreview
-                            key={style.slug}
-                            style={style}
-                            selectStyle={selectStyle}
-                            blockHeight={590}
-                            onHover={() => onHover(style)}
-                        />
+                        <div
+                            className="p-6 relative"
+                            style={{ height: 590, width: 425 }}
+                            key={style.recordId}>
+                            <StylePreview
+                                style={style}
+                                selectStyle={selectStyle}
+                                blockHeight={590}
+                            />
+                        </div>
+                    ))}
+                    {data?.slice(styles?.length).map((data) => (
+                        <div
+                            key={data.slug}
+                            style={{ height: 590, width: 425 }}
+                            className="p-6 relative">
+                            <div className="bg-gray-50 h-full w-full flex items-center justify-center">
+                                <SpinnerIcon className="spin w-8" />
+                            </div>
+                        </div>
                     ))}
                 </div>
             </div>

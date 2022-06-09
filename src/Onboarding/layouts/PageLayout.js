@@ -5,7 +5,7 @@ import { Logo } from '@onboarding/svg'
 export const PageLayout = ({ children, includeNav = true }) => {
     return (
         <div className="flex flex-col md:flex-row">
-            <div className="bg-partner-primary-bg text-partner-primary-text py-12 px-10 md:h-screen flex flex-col justify-between md:w-40vw md:max-w-2xl flex-shrink-0">
+            <div className="bg-partner-primary-bg text-partner-primary-text py-12 px-10 md:h-screen flex flex-col justify-between md:w-40vw md:max-w-md flex-shrink-0">
                 <div className="max-w-sm pr-8">
                     {window.extOnbData?.partnerLogo && (
                         <div className="pb-8">
