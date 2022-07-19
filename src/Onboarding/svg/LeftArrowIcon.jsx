@@ -14,7 +14,7 @@ const LeftArrowIcon = (props) => {
             {...otherProps}>
             <path
                 d="M10 17.5L15 12L10 6.5"
-                stroke="#1f1f1f"
+                stroke="currentColor"
                 strokeWidth="1.75"
             />
         </svg>
