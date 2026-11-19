@@ -1,36 +1,21 @@
 <?php
+
 /**
  * Controls Tasks
  */
 
 namespace Extendify\Assist\Controllers;
 
-use Extendify\Http;
+defined('ABSPATH') || die('No direct access.');
 
-if (!defined('ABSPATH')) {
-    die('No direct access.');
-}
+use Extendify\Shared\Services\Sanitizer;
 
 /**
  * The controller for plugin dependency checking, etc
  */
+
 class TasksController
 {
-
-    /**
-     * Return tasks from either database or source.
-     *
-     * @return \WP_REST_Response
-     */
-    public static function fetchTasks()
-    {
-        $response = Http::get('/tasks');
-        return new \WP_REST_Response(
-            $response,
-            wp_remote_retrieve_response_code($response)
-        );
-    }
-
     /**
      * Return the data
      *
@@ -50,8 +35,25 @@ class TasksController
      */
     public static function store($request)
     {
-        $data = json_decode($request->get_param('data'), true);
-        update_option('extendify_assist_tasks', $data);
+        $data = json_decode($request->get_param('state'), true);
+        update_option('extendify_assist_tasks', Sanitizer::sanitizeArray($data));
         return new \WP_REST_Response($data);
+    }
+
+    /**
+     * Returns remaining incomplete tasks.
+     *
+     * @return int
+     */
+    public function getRemainingCount()
+    {
+        $tasks = get_option('extendify_assist_tasks', []);
+        if (!isset($tasks['state']['seenTasks'])) {
+            return 0;
+        }
+
+        $seenTasks = count($tasks['state']['seenTasks']);
+        $completedTasks = count($tasks['state']['completedTasks']);
+        return max(($seenTasks - $completedTasks), 0);
     }
 }

@@ -1,13 +1,17 @@
 <?php
+
 /**
  * Assist admin page.
  */
 
 namespace Extendify\Assist;
 
+defined('ABSPATH') || die('No direct access.');
+
 /**
  * This class handles the Assist admin page.
  */
+
 class AdminPage
 {
     /**
@@ -37,8 +41,6 @@ class AdminPage
         );
     }
 
-
-
     /**
      * Settings page output
      *
@@ -49,7 +51,11 @@ class AdminPage
     public function pageContent()
     {
         ?>
-        <div id="extendify-assist-landing-page" class="extendify-assist"></div>
+        <div
+            id="extendify-assist-landing-page"
+            class="extendify-assist"
+            data-test="assist-landing">
+        </div>
         <?php
     }
 }

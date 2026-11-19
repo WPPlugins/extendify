@@ -4,27 +4,32 @@
 
 namespace Composer\Autoload;
 
-class ComposerStaticInitc3cba21266aeeb84e1b868cd7761c3ce
+class ComposerStaticInit48abefa7855b44867833b097fec3ea46
 {
     public static $prefixLengthsPsr4 = array (
-        'E' => 
+        'E' =>
         array (
             'Extendify\\' => 10,
         ),
     );
 
     public static $prefixDirsPsr4 = array (
-        'Extendify\\' => 
+        'Extendify\\' =>
         array (
             0 => __DIR__ . '/../..' . '/app',
         ),
     );
 
+    public static $classMap = array (
+        'Composer\\InstalledVersions' => __DIR__ . '/..' . '/composer/InstalledVersions.php',
+    );
+
     public static function getInitializer(ClassLoader $loader)
     {
         return \Closure::bind(function () use ($loader) {
-            $loader->prefixLengthsPsr4 = ComposerStaticInitc3cba21266aeeb84e1b868cd7761c3ce::$prefixLengthsPsr4;
-            $loader->prefixDirsPsr4 = ComposerStaticInitc3cba21266aeeb84e1b868cd7761c3ce::$prefixDirsPsr4;
+            $loader->prefixLengthsPsr4 = ComposerStaticInit48abefa7855b44867833b097fec3ea46::$prefixLengthsPsr4;
+            $loader->prefixDirsPsr4 = ComposerStaticInit48abefa7855b44867833b097fec3ea46::$prefixDirsPsr4;
+            $loader->classMap = ComposerStaticInit48abefa7855b44867833b097fec3ea46::$classMap;
 
         }, null, ClassLoader::class);
     }

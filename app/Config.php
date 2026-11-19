@@ -1,28 +1,34 @@
 <?php
+
 /**
  * The App details file
  */
 
 namespace Extendify;
 
+defined('ABSPATH') || die('No direct access.');
+
+use Extendify\Shared\Services\Sanitizer;
+
 /**
  * Controller for handling various app data
  */
+
 class Config
 {
-    /**
-     * Plugin name
-     *
-     * @var string
-     */
-    public static $name = '';
-
     /**
      * Plugin slug
      *
      * @var string
      */
-    public static $slug = '';
+    public static $slug = 'extendify';
+
+    /**
+     * The JS/CSS asset manifest (with hashes)
+     *
+     * @var array
+     */
+    public static $assetManifest = [];
 
     /**
      * Plugin version
@@ -39,25 +45,18 @@ class Config
     public static $apiVersion = 'v1';
 
     /**
-     * Whether this is the standalone plugin
+     * Partner Id
      *
-     * @var boolean
+     * @var string|null
      */
-    public static $standalone;
+    public static $partnerId = null;
 
     /**
      * Whether to load Launch
      *
      * @var boolean
      */
-    public static $showOnboarding = false;
-
-    /**
-     * Whether to load Assist
-     *
-     * @var boolean
-     */
-    public static $showAssist = false;
+    public static $showLaunch = false;
 
     /**
      * Plugin environment
@@ -67,18 +66,11 @@ class Config
     public static $environment = '';
 
     /**
-     * The partner plugin/theme
-     *
-     * @var string
-     */
-    public static $sdkPartner = 'standalone';
-
-    /**
      * Host plugin
      *
      * @var string
      */
-    public static $requiredCapability = 'manage_options';
+    public static $requiredCapability = EXTENDIFY_REQUIRED_CAPABILITY;
 
     /**
      * Plugin config
@@ -95,79 +87,103 @@ class Config
     public static $launchCompleted = false;
 
     /**
+     * Enabled preview features.
+     *
+     * @var array
+     */
+    public static $previewFeatures = [];
+
+    public static $enablePreviewFeatures = false;
+
+    /**
      * Process the readme file to get version and name
      *
      * @return void
      */
     public function __construct()
     {
-        if (isset($GLOBALS['extendify_sdk_partner']) && $GLOBALS['extendify_sdk_partner']) {
-            self::$sdkPartner = $GLOBALS['extendify_sdk_partner'];
-        }
-
-        // Set up whether this is the standalone plugin instead of integrated.
-        self::$standalone = self::$sdkPartner === 'standalone';
-
-        // TODO: Previous way to set the partner name - can remove in future.
-        if (defined('EXTENDIFY_PARTNER_NAME')) {
-            self::$sdkPartner = constant('EXTENDIFY_PARTNER_NAME');
-        }
-
-        // Always use the partner ID if set as a constant.
-        if (defined('EXTENDIFY_PARTNER_ID')) {
-            self::$sdkPartner = constant('EXTENDIFY_PARTNER_ID');
-        }
+        self::$partnerId = defined('EXTENDIFY_PARTNER_ID') ? constant('EXTENDIFY_PARTNER_ID') : null;
+        $partnerData = PartnerData::getPartnerData();
 
         // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
         $readme = file_get_contents(EXTENDIFY_PATH . 'readme.txt');
 
-        preg_match('/=== (.+) ===/', $readme, $matches);
-        self::$name = $matches[1];
-        self::$slug = strtolower(trim(preg_replace('/[^A-Za-z0-9-]+/', '-', self::$name), '-'));
-
         preg_match('/Stable tag: ([0-9.:]+)/', $readme, $matches);
         self::$version = $matches[1];
 
+        self::$assetManifest = wp_json_file_decode(
+            EXTENDIFY_PATH . 'public/build/manifest.json',
+            ['associative' => true]
+        );
+
         if (!get_option('extendify_first_installed_version')) {
-            update_option('extendify_first_installed_version', self::$version);
+            update_option('extendify_first_installed_version', Sanitizer::sanitizeText(self::$version));
         }
+
+        // Set up the Preview features
+        // phpcs:ignore WordPress.Security.NonceVerification
+        self::handlePreviewUrlOptIn($_GET);
 
         // An easy way to check if we are in dev mode is to look for a dev specific file.
         $isDev = is_readable(EXTENDIFY_PATH . '.devbuild');
 
         self::$environment = $isDev ? 'DEVELOPMENT' : 'PRODUCTION';
-        self::$launchCompleted = (bool) get_option('extendify_onboarding_completed') || $isDev;
-        self::$showOnboarding = $this->showOnboarding();
-        self::$showAssist = self::$launchCompleted || self::$showOnboarding;
-
-        // Add the config.
-        // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
-        $config = file_get_contents(EXTENDIFY_PATH . 'config.json');
-        self::$config = json_decode($config, true);
+        self::$launchCompleted = (bool) get_option('extendify_onboarding_completed', false);
+        self::$showLaunch = $isDev ? true : ((bool) ($partnerData['showLaunch'] ?? false));
     }
 
     /**
-     * Conditionally load Extendify Launch.
+     * Retrieves the value of a preview setting.
      *
-     * @return boolean
+     * This method first checks if the preview setting exists as a static property of the class.
+     * If it does, it returns the value of that property. Otherwise, it looks for the
+     * preview setting in the saved setting and returns its value if found.
+     *
+     * @param string $previewKey The key of the preview setting to retrieve.
+     *
+     * @return boolean The value of the setting if found or false if not found.
      */
-    private function showOnboarding()
+    public static function preview(string $previewKey)
     {
-        // Always show it for dev mode.
         if (self::$environment === 'DEVELOPMENT') {
             return true;
         }
 
-        // Currently we require a flag to be set.
-        if (!defined('EXTENDIFY_SHOW_ONBOARDING')) {
-            return false;
+        if (property_exists(self::class, $previewKey)) {
+            return self::$previewFeatures[$previewKey];
         }
 
-        // Check if they disabled it and respect that.
-        if (constant('EXTENDIFY_SHOW_ONBOARDING') === false) {
-            return false;
+        $previewFeatures = get_option('extendify_enable_preview_features_v1', []);
+        return (bool) ($previewFeatures[$previewKey] ?? false);
+    }
+
+
+    /**
+     * Processes preview features from URL parameters and enables them.
+     *
+     * This method checks for 'extendify-preview' parameters in the GET request
+     * and enables the specified preview features. It supports both single feature
+     * format (extendify-preview=feature1) and array format (extendify-preview[]=feature1).
+     * All specified features are enabled and saved to the database.
+     *
+     * @param array $getParams The GET parameters that may contain 'extendify-preview' settings.
+     *
+     * @return void
+     */
+    protected static function handlePreviewUrlOptIn(array $getParams = [])
+    {
+        if (!isset($getParams['extendify-preview'])) {
+            return;
         }
 
-        return true;
+        $previewParam = $getParams['extendify-preview'];
+        $features = is_array($previewParam) ? $previewParam : [$previewParam];
+        self::$previewFeatures = get_option('extendify_enable_preview_features_v1', []);
+
+        foreach ($features as $feature) {
+            self::$previewFeatures[$feature] = true;
+        }
+
+        update_option('extendify_enable_preview_features_v1', Sanitizer::sanitizeArray(self::$previewFeatures));
     }
 }
